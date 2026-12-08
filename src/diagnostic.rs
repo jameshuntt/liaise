@@ -1,5 +1,6 @@
 use alloc::{string::{String, ToString}, vec::Vec};
 use crate::loc::DiagnosticLoc;
+use crate::LiaiseDigest;
 use crate::report::{LiaiseDescriptor, LiaiseEvidence, LiaiseReport, LiaiseSeverity, LiaiseStability, LiaiseToken};
 
 pub trait ErrorRegistry: 'static {
@@ -109,6 +110,21 @@ impl LiaiseRegistry {
     pub fn descriptor_by_code(&self, code: &str) -> Option<&LiaiseDescriptor> {
         self.descriptors.iter().find(|descriptor| descriptor.code == code)
     }
+
+    /// What the registry's digest covers: `liaise.registry.v1|<registry_id>`, then each descriptor's digest on a line
+    /// of its own, in the registry's order. A code added, removed, reordered or given a new meaning changes it.
+    pub fn stable_material(&self) -> String {
+        let mut material = alloc::format!("liaise.registry.v1|{}", self.registry_id);
+        for descriptor in &self.descriptors {
+            material.push('\n');
+            material.push_str(descriptor.digest().as_str());
+        }
+        material
+    }
+
+    /// One digest for the whole set of codes: sha256 of [`LiaiseRegistry::stable_material`] (written `sha256:<hex>`
+    /// where stored evidence binds the codes it was written under).
+    pub fn digest(&self) -> LiaiseDigest { LiaiseDigest::sha256(self.stable_material()) }
 }
 
 pub struct Diagnostic<L: DiagnosticLoc, R: Liaise> {

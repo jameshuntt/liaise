@@ -19,6 +19,8 @@ serde = ["dep:serde"]
 
 [dev-dependencies]
 serde_json = "1"
+# the registry digest parity test hashes the sidecar's material the way the sidecar does
+sha2 = "0.10.8"
 
 [dependencies]
 stable_digest = { path = "../stable_digest", version = "0.1.1", default-features = false }
