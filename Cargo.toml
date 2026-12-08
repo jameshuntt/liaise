@@ -14,7 +14,8 @@ readme = "readme.md"
 default = ["std"]
 std = ["liaise_derive/std", "stable_digest/std"]
 syn-error = ["dep:syn", "dep:proc-macro2", "dep:quote"]
-# The upstream event's wire form (event::LiaiseEvent, LiaiseSeverity), without std.
+# Wire forms, without std: the upstream event (event::LiaiseEvent, LiaiseSeverity), and the code's descriptor,
+# report, tokens, evidence and stability.
 serde = ["dep:serde"]
 
 [dev-dependencies]

@@ -37,6 +37,7 @@ impl LiaiseSeverity {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize), serde(rename_all = "lowercase"))]
 pub enum LiaiseStability {
     Experimental,
     Stable,
@@ -65,6 +66,7 @@ impl LiaiseStability {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LiaiseToken {
     pub kind: String,
     pub key: String,
@@ -86,6 +88,7 @@ impl LiaiseToken {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LiaiseEvidence {
     pub key: String,
     pub value: String,
@@ -105,6 +108,7 @@ impl LiaiseEvidence {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct LiaiseDescriptor {
     pub code: String,
     pub prefix: String,
@@ -138,6 +142,8 @@ impl LiaiseDescriptor {
     pub fn digest(&self) -> LiaiseDigest { LiaiseDigest::sha256(self.stable_material()) }
 }
 
+/// With `serde`, its wire form is every field but `stable_material`, and `digest` as its hex: both are rebuilt from
+/// the fields when read, and a report whose fields no longer give its digest is refused.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiaiseReport {
     pub code: String,
@@ -243,4 +249,39 @@ pub(crate) fn push_stable_field(out: &mut String, key: &str, value: &str) {
     out.push('=');
     out.push_str(value);
     out.push('\n');
+}
+
+#[cfg(feature = "serde")]
+mod wire {
+    use alloc::{string::String, vec::Vec};
+    use super::{LiaiseEvidence, LiaiseReport, LiaiseSeverity, LiaiseStability, LiaiseToken};
+
+    #[derive(serde::Serialize)]
+    struct Written<'a> {
+        code: &'a str, prefix: &'a str, code_id: u16, domain: &'a str, slug: &'a str, category: &'a Option<String>,
+        severity: LiaiseSeverity, stability: LiaiseStability, message: &'a str, help: &'a Option<String>,
+        tokens: &'a [LiaiseToken], evidence: &'a [LiaiseEvidence], digest: &'a str,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Read {
+        code: String, prefix: String, code_id: u16, domain: String, slug: String, category: Option<String>,
+        severity: LiaiseSeverity, stability: LiaiseStability, message: String, help: Option<String>,
+        tokens: Vec<LiaiseToken>, evidence: Vec<LiaiseEvidence>, digest: String,
+    }
+
+    impl serde::Serialize for LiaiseReport {
+        fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+            Written { code: &self.code, prefix: &self.prefix, code_id: self.code_id, domain: &self.domain, slug: &self.slug, category: &self.category, severity: self.severity, stability: self.stability, message: &self.message, help: &self.help, tokens: &self.tokens, evidence: &self.evidence, digest: self.digest.as_str() }.serialize(serializer)
+        }
+    }
+
+    impl<'de> serde::Deserialize<'de> for LiaiseReport {
+        fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+            let read = Read::deserialize(deserializer)?;
+            let report = LiaiseReport::new(read.code, read.prefix, read.code_id, read.domain, read.slug, read.category, read.severity, read.stability, read.message, read.help, read.tokens, read.evidence);
+            if report.digest.as_str() != read.digest { return Err(serde::de::Error::custom("liaise report: its fields do not give its digest")); }
+            Ok(report)
+        }
+    }
 }
