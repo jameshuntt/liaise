@@ -19,6 +19,7 @@ pub mod __private {
 pub mod diagnostic;
 pub mod event;
 pub mod loc;
+pub mod refusal;
 pub mod report;
 
 #[cfg(feature = "syn-error")]
@@ -31,7 +32,8 @@ pub use diagnostic::{
     LiaiseRegistry, LiaiseRegistryError, LiaiseRegistryResult,
 };
 pub use event::{LiaiseAccumulator, LiaiseEvent};
-pub use loc::{DiagnosticLoc, LineLoc};
+pub use loc::{DiagnosticLoc, LineLoc, Located};
+pub use refusal::{Refusal, Refusals, ShowOrigin, Unshown};
 pub use report::{
     LiaiseDescriptor, LiaiseEvidence, LiaiseReport, LiaiseSeverity, LiaiseStability,
     LiaiseToken,
