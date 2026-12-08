@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.5 (unreleased)
+## 0.2.5 (2026-12-07)
 
 Additions only; every 0.2.4 item, its behavior, the descriptor and report digests and `LiaiseEvent`'s wire form are
 unchanged.
