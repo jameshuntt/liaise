@@ -19,6 +19,7 @@ pub mod __private {
 pub mod diagnostic;
 pub mod event;
 pub mod loc;
+pub mod occurrence;
 pub mod refusal;
 pub mod report;
 
@@ -32,6 +33,7 @@ pub use diagnostic::{
     LiaiseRegistry, LiaiseRegistryError, LiaiseRegistryResult,
 };
 pub use event::{LiaiseAccumulator, LiaiseEvent};
+pub use occurrence::LiaiseOccurrence;
 pub use loc::{DiagnosticLoc, LineLoc, Located};
 pub use refusal::{Refusal, Refusals, ShowOrigin, Unshown};
 pub use report::{

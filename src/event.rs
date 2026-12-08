@@ -7,7 +7,7 @@
 
 use alloc::{string::String, vec::Vec};
 
-use crate::{Liaise, LiaiseSeverity};
+use crate::{Liaise, LiaiseOccurrence, LiaiseSeverity};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -43,6 +43,13 @@ impl LiaiseEvent {
     pub fn same(&self, other: &Self) -> bool {
         (&self.code, &self.daemon, &self.node) == (&other.code, &other.daemon, &other.node)
     }
+
+    /// `occurrence` counted where `daemon` on `node` saw it: its code, severity and urgency, once, at the time it was
+    /// observed — the event [`LiaiseEvent::raised`] makes for the same code. Its context is not carried.
+    pub fn occurred<C>(occurrence: &LiaiseOccurrence<C>, daemon: &str, node: &str) -> Self {
+        let at_ms = occurrence.observed_at_ms;
+        Self { code: occurrence.descriptor.code.clone(), severity: occurrence.descriptor.severity, urgent: occurrence.urgent, daemon: daemon.into(), node: node.into(), count: 1, first_at_ms: at_ms, last_at_ms: at_ms }
+    }
 }
 
 /// What one daemon on one node raised since its last dump, counted per code ([`LiaiseEvent::same`]): what its box's
@@ -68,6 +75,18 @@ impl LiaiseAccumulator {
         let urgent = event.urgent;
         match self.counted.iter_mut().find(|counted| counted.same(&event)) {
             Some(counted) => counted.again(at_ms),
+            None => self.counted.push(event),
+        }
+        urgent
+    }
+
+    /// `occurrence` counted as [`LiaiseAccumulator::raise`] counts its code at the time it was observed. True when it is
+    /// urgent: dump now.
+    pub fn raise_occurrence<C>(&mut self, occurrence: &LiaiseOccurrence<C>) -> bool {
+        let event = LiaiseEvent::occurred(occurrence, &self.daemon, &self.node);
+        let urgent = event.urgent;
+        match self.counted.iter_mut().find(|counted| counted.same(&event)) {
+            Some(counted) => counted.again(occurrence.observed_at_ms),
             None => self.counted.push(event),
         }
         urgent

@@ -15,7 +15,7 @@ default = ["std"]
 std = ["liaise_derive/std", "stable_digest/std"]
 syn-error = ["dep:syn", "dep:proc-macro2", "dep:quote"]
 # Wire forms, without std: the upstream event (event::LiaiseEvent, LiaiseSeverity), and the code's descriptor,
-# report, tokens, evidence and stability.
+# report, tokens, evidence and stability, and an occurrence (occurrence::LiaiseOccurrence).
 serde = ["dep:serde"]
 
 [dev-dependencies]
